@@ -1,7 +1,7 @@
 ﻿name: Pages
 on:
   push:
-    branches: [ru-translation]
+    branches: [master, ru-translation]
   workflow_dispatch:
 permissions:
   contents: read
@@ -35,3 +35,4 @@ jobs:
     steps:
       - id: d
         uses: actions/deploy-pages@v4
+
