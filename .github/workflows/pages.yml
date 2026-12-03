@@ -1,7 +1,7 @@
 ﻿name: Pages
 on:
   push:
-    branches: [master, ru-translation]
+    branches: [master]
   workflow_dispatch:
 permissions:
   contents: read
@@ -12,17 +12,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: sudo gem install asciidoctor
-      - name: Build
+      - run: sudo apt-get update; sudo apt-get install -y asciidoc-base
+      - name: Build (official pve-docs style)
         run: |
           mkdir -p public
-          cp -r images public/images
-          cp -r ru/. public/src
-          cp -r images public/src/images
-          cd public/src
-          asciidoctor -a data-uri! -a pvelogo -a imagesdir=images -a allow-uri-read -o ../pve-admin-guide.html pve-admin-guide.adoc || true
-          cd ..; rm -rf src
-          cp pve-admin-guide.html index.html
+          cp ru/*.adoc .
+          asciidoc -a pvelogo -b "$PWD/asciidoc/pve-html" -f asciidoc/asciidoc-pve.conf -a icons -a data-uri -a "revnumber=9" -a "date=$(date +%F)" -a footer-style=revdate -o public/pve-admin-guide.html pve-admin-guide.adoc || true
+          test -s public/pve-admin-guide.html
+          cp public/pve-admin-guide.html public/index.html
       - uses: actions/upload-pages-artifact@v3
         with:
           path: public
@@ -35,4 +32,3 @@ jobs:
     steps:
       - id: d
         uses: actions/deploy-pages@v4
-
