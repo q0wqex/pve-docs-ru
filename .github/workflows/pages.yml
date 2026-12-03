@@ -1,0 +1,37 @@
+﻿name: Pages
+on:
+  push:
+    branches: [ru-translation]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo gem install asciidoctor
+      - name: Build
+        run: |
+          mkdir -p public
+          cp -r images public/images
+          cp -r ru/. public/src
+          cp -r images public/src/images
+          cd public/src
+          asciidoctor -a data-uri! -a pvelogo -a imagesdir=images -a allow-uri-read -o ../pve-admin-guide.html pve-admin-guide.adoc || true
+          cd ..; rm -rf src
+          cp pve-admin-guide.html index.html
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.d.outputs.page_url }}
+    steps:
+      - id: d
+        uses: actions/deploy-pages@v4
