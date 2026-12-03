@@ -23,10 +23,12 @@ jobs:
           cp public/pve-admin-guide.html public/index.html
           cp asciidoc/tts.js public/tts.js
           sed -i "s#</body>#<script src=\"tts.js\"></script></body>#" public/index.html public/pve-admin-guide.html
+          cp -r images public/images
           touch public/.nojekyll
       - uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_dir: public
           force_orphan: true
+
 
