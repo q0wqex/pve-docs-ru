@@ -21,8 +21,6 @@ jobs:
           asciidoc -a pvelogo -b "$PWD/asciidoc/pve-html" -f asciidoc/asciidoc-pve.conf -a icons -a data-uri -a "revnumber=9" -a "date=$(date +%F)" -a footer-style=revdate -o public/pve-admin-guide.html pve-admin-guide.adoc || true
           test -s public/pve-admin-guide.html
           cp public/pve-admin-guide.html public/index.html
-          cp asciidoc/tts.js public/tts.js
-          sed -i "s#</body>#<script src=\"tts.js\"></script></body>#" public/index.html public/pve-admin-guide.html
           cp -r images public/images
           touch public/.nojekyll
       - uses: peaceiris/actions-gh-pages@v4
@@ -30,5 +28,6 @@ jobs:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_dir: public
           force_orphan: true
+
 
 
