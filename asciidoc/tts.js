@@ -22,9 +22,9 @@
   synth.onvoiceschanged = pickVoice;
 
   function mark(e) {
-    if (cur) cur.style.background = '';
+    if (cur) { cur.style.background = ''; cur.style.boxShadow = ''; }
     cur = e;
-    if (e) { e.style.background = '#fff3a0'; e.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+    if (e) { e.style.background = 'rgba(255,190,0,0.12)'; e.style.boxShadow = '-3px 0 0 rgba(255,190,0,0.7)'; e.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
   }
   function speak() {
     if (!playing || idx >= blocks.length) { stop(); return; }
