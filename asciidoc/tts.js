@@ -6,7 +6,9 @@
   var idx = 0, playing = false, cur = null, bvoice = null, audio = null, token = 0;
   var piper = null, cache = {};
   var LS = window.localStorage;
-  var PIPER_URL = 'https://esm.sh/@mintplex-labs/piper-tts-web@1.0.4';
+  var PIPER_URL = 'https://esm.sh/@mintplex-labs/piper-tts-web@1.0.4?deps=onnxruntime-web@1.20.1';
+  var ORT_BASE = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/';
+  var sessions = {};
 
   var bar = document.createElement('div');
   bar.style.cssText = 'position:fixed;right:12px;bottom:12px;z-index:9999;background:#222;color:#fff;' +
@@ -46,15 +48,28 @@
     if (!piper) piper = import(PIPER_URL);
     return piper;
   }
+  function getSession(voice) {
+    if (!sessions[voice]) {
+      sessions[voice] = loadPiper().then(function (m) {
+        var T = m.TtsSession || (m.default && m.default.TtsSession);
+        return T.create({
+          voiceId: voice,
+          wasmPaths: {
+            onnxWasm: ORT_BASE,
+            piperData: 'https://cdn.jsdelivr.net/npm/@diffusionstudio/piper-wasm@1.0.0/build/piper_phonemize.data',
+            piperWasm: 'https://cdn.jsdelivr.net/npm/@diffusionstudio/piper-wasm@1.0.0/build/piper_phonemize.wasm'
+          },
+          progress: function (p) { if (p && p.total) status('Загрузка модели: ' + Math.round(p.loaded * 100 / p.total) + '%'); }
+        });
+      });
+    }
+    return sessions[voice];
+  }
   function synthPiper(i, voice) {
     var key = voice + ':' + i;
     if (!cache[key]) {
-      cache[key] = loadPiper().then(function (m) {
-        var tts = m.default && m.default.predict ? m.default : m;
-        return tts.predict({ text: text(i), voiceId: voice }, function (p) {
-          if (p && p.total) status('Загрузка модели: ' + Math.round(p.loaded * 100 / p.total) + '%');
-        });
-      }).then(function (b) { return URL.createObjectURL(b); });
+      cache[key] = getSession(voice).then(function (s) { return s.predict(text(i)); })
+      .then(function (b) { return URL.createObjectURL(b); });
     }
     return cache[key];
   }
