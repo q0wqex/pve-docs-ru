@@ -1,0 +1,151 @@
+[[storage_zfs]]
+Бэкенд ZFS over ISCSI
+---------------------
+ifdef::wiki[]
+:pve-toplevel:
+:title: Storage: ZFS over ISCSI
+endif::wiki[]
+
+Тип пула хранилища: `zfs`
+
+Этот бэкенд обращается по `ssh` к удалённой машине с пулом ZFS в качестве
+хранилища и реализацией iSCSI target. Для каждого гостевого диска он создаёт
+ZVOL и экспортирует его как iSCSI LUN. Этот LUN используется {pve} для
+гостевого диска.
+
+Поддерживаются следующие реализации iSCSI target:
+
+* LIO (Linux)
+* IET (Linux)
+* ISTGT (FreeBSD)
+* Comstar (Solaris)
+
+NOTE: Этому плагину требуется удалённое устройство хранения с поддержкой ZFS; вы
+не можете использовать его для создания пула ZFS на обычном устройстве
+хранения/SAN.
+
+
+Конфигурация
+~~~~~~~~~~~~
+
+Чтобы использовать плагин ZFS over iSCSI, необходимо настроить удалённую
+машину (target) для приёма `ssh`-подключений с узла {pve}. {pve} подключается
+к target для создания ZVOL и их экспорта по iSCSI.
+Аутентификация выполняется с помощью ssh-ключа (без защиты паролем),
+хранящегося в `/etc/pve/priv/zfs/<target_ip>_id_rsa`
+
+Следующие шаги создают ssh-ключ и копируют его на машину хранилища
+с IP 192.0.2.1:
+
+----
+mkdir /etc/pve/priv/zfs
+ssh-keygen -f /etc/pve/priv/zfs/192.0.2.1_id_rsa
+ssh-copy-id -i /etc/pve/priv/zfs/192.0.2.1_id_rsa.pub root@192.0.2.1
+ssh -i /etc/pve/priv/zfs/192.0.2.1_id_rsa root@192.0.2.1
+----
+
+Бэкенд поддерживает общие свойства хранилища `content`, `nodes`,
+`disable`, а также следующие свойства, специфичные для ZFS over ISCSI:
+
+pool::
+
+Пул/файловая система ZFS на iSCSI target. Все выделения пространства
+выполняются внутри этого пула.
+
+portal::
+
+iSCSI-портал (IP-адрес или DNS-имя с необязательным портом).
+
+target::
+
+iSCSI target.
+
+iscsiprovider::
+
+Реализация iSCSI target, используемая на удалённой машине.
+
+comstar_tg::
+
+Группа target для представлений comstar.
+
+comstar_hg::
+
+Группа хостов для представлений comstar.
+
+lio_tpg::
+
+Группа порталов target для Linux LIO target.
+
+nowritecache::
+
+Отключить кэширование записи на target.
+
+blocksize::
+
+Задать параметр ZFS blocksize.
+
+sparse::
+
+Использовать тонкое выделение (thin-provisioning) ZFS. Разреженный том — это
+том, резервирование которого не равно размеру тома.
+
+
+.Примеры конфигурации (`/etc/pve/storage.cfg`)
+----
+zfs: lio
+   blocksize 4k
+   iscsiprovider LIO
+   pool tank
+   portal 192.0.2.111
+   target iqn.2003-01.org.linux-iscsi.lio.x8664:sn.xxxxxxxxxxxx
+   content images
+   lio_tpg tpg1
+   sparse 1
+
+zfs: solaris
+   blocksize 4k
+   target iqn.2010-08.org.illumos:02:xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx:tank1
+   pool tank
+   iscsiprovider comstar
+   portal 192.0.2.112
+   content images
+
+zfs: freebsd
+   blocksize 4k
+   target iqn.2007-09.jp.ne.peach.istgt:tank1
+   pool tank
+   iscsiprovider istgt
+   portal 192.0.2.113
+   content images
+
+zfs: iet
+   blocksize 4k
+   target iqn.2001-04.com.example:tank1
+   pool tank
+   iscsiprovider iet
+   portal 192.0.2.114
+   content images
+----
+
+Возможности хранилища
+~~~~~~~~~~~~~~~~~~~~~
+
+Плагин ZFS over iSCSI предоставляет общее хранилище, поддерживающее снимки.
+Необходимо убедиться, что устройство хранения ZFS не станет единой точкой
+отказа в вашем развёртывании.
+
+.Возможности хранилища для бэкенда `iscsi`
+[width="100%",cols="m,m,3*d",options="header"]
+|==============================================================================
+|Типы содержимого |Форматы образов |Общее  |Снимки    |Клоны
+|images           |raw            |да     |да        |нет
+|==============================================================================
+
+ifdef::wiki[]
+
+Смотрите также
+~~~~~~~~~~~~~~
+
+* link:/wiki/Legacy:_ZFS_over_iSCSI[Legacy: ZFS over iSCSI]
+
+endif::wiki[]

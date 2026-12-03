@@ -1,0 +1,54 @@
+[[datacenter_configuration_file]]
+ifdef::manvolnum[]
+datacenter.cfg(5)
+=================
+:pve-toplevel:
+
+NAME
+----
+
+datacenter.cfg - конфигурация дата-центра Proxmox VE
+
+
+SYNOPSIS
+--------
+
+`/etc/pve/datacenter.cfg`
+
+
+DESCRIPTION
+-----------
+endif::manvolnum[]
+ifndef::manvolnum[]
+Конфигурация дата-центра
+========================
+endif::manvolnum[]
+ifdef::wiki[]
+:title: Manual: datacenter.cfg
+:pve-toplevel:
+endif::wiki[]
+
+Файл `/etc/pve/datacenter.cfg` является файлом конфигурации для
+{pve}. Он содержит общекластерные значения по умолчанию, используемые всеми узлами.
+
+Формат файла
+------------
+
+Файл использует простой формат «ключ/значение» с двоеточием в качестве разделителя. Каждая строка имеет
+следующий формат:
+
+ OPTION: value
+
+Пустые строки в файле игнорируются, а строки, начинающиеся с символа `#`,
+рассматриваются как комментарии и также игнорируются.
+
+
+Параметры
+---------
+
+include::generated/datacenter.cfg.5-opts.adoc[]
+
+
+ifdef::manvolnum[]
+include::pve-copyright.adoc[]
+endif::manvolnum[]

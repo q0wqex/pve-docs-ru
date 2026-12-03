@@ -1,0 +1,79 @@
+Синхронизация времени
+---------------------
+ifdef::wiki[]
+:pve-toplevel:
+endif::wiki[]
+
+Сам стек кластера {pve} в значительной степени полагается на то, что на всех
+узлах время точно синхронизировано. Некоторые другие компоненты, например Ceph,
+также не будут работать корректно, если локальное время на всех узлах не
+синхронизировано.
+
+Синхронизация времени между узлами может быть обеспечена с помощью протокола
+``Network Time Protocol'' (`NTP`). Начиная с {pve} 7 в качестве демона NTP по
+умолчанию используется `chrony`, тогда как в {pve} 6 используется
+`systemd-timesyncd`. Оба предварительно настроены на использование набора
+публичных серверов.
+
+IMPORTANT: При обновлении системы до {pve} 7 рекомендуется вручную установить
+`chrony`, `ntp` или `openntpd`.
+
+Использование пользовательских серверов NTP
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+В некоторых случаях может потребоваться использовать нестандартные серверы NTP.
+Например, если ваши узлы {pve} не имеют доступа к публичному интернету из-за
+строгих правил брандмауэра, вам необходимо настроить локальные серверы NTP и
+указать демону NTP использовать их.
+
+Для систем, использующих chrony:
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Укажите, какие серверы должен использовать `chrony`, в файле `/etc/chrony/chrony.conf`:
+
+----
+server ntp1.example.com iburst
+server ntp2.example.com iburst
+server ntp3.example.com iburst
+----
+
+Перезапустите `chrony`:
+
+ # systemctl restart chronyd
+
+Проверьте системный журнал, чтобы убедиться, что используются вновь настроенные серверы NTP:
+
+ # journalctl --since -1h -u chrony
+
+----
+...
+Aug 26 13:00:09 node1 systemd[1]: Started chrony, an NTP client/server.
+Aug 26 13:00:15 node1 chronyd[4873]: Selected source 10.0.0.1 (ntp1.example.com)
+Aug 26 13:00:15 node1 chronyd[4873]: System clock TAI offset set to 37 seconds
+...
+----
+
+Для систем, использующих systemd-timesyncd:
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Укажите, какие серверы должен использовать `systemd-timesyncd`, в файле
+`/etc/systemd/timesyncd.conf`:
+
+----
+[Time]
+NTP=ntp1.example.com ntp2.example.com ntp3.example.com ntp4.example.com
+----
+
+Затем перезапустите службу синхронизации (`systemctl restart
+systemd-timesyncd`) и убедитесь, что используются вновь настроенные серверы NTP,
+проверив системный журнал (`journalctl --since -1h -u systemd-timesyncd`):
+
+----
+...
+Oct 07 14:58:36 node1 systemd[1]: Stopping Network Time Synchronization...
+Oct 07 14:58:36 node1 systemd[1]: Starting Network Time Synchronization...
+Oct 07 14:58:36 node1 systemd[1]: Started Network Time Synchronization.
+Oct 07 14:58:36 node1 systemd-timesyncd[13514]: Using NTP server 10.0.0.1:123 (ntp1.example.com).
+Oct 07 14:58:36 node1 systemd-timesyncd[13514]: interval/delta/delay/jitter/drift 64s/-0.002s/0.020s/0.000s/-31ppm
+...
+----

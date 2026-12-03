@@ -1,0 +1,497 @@
+[[sysadmin_package_repositories]]
+Репозитории пакетов
+-------------------
+ifdef::wiki[]
+:pve-toplevel:
+endif::wiki[]
+
+Как и любая другая система на базе Debian, {pve} использует
+http://en.wikipedia.org/wiki/Advanced_Packaging_Tool[APT] в качестве инструмента
+управления пакетами.
+
+{pve} автоматически ежедневно проверяет наличие обновлений пакетов. Пользователь
+`root@pam` получает уведомления о доступных обновлениях по электронной почте.
+В веб-интерфейсе с помощью кнопки 'Changelog' можно просмотреть подробную
+информацию о выбранном обновлении.
+
+Репозитории в {pve}
+~~~~~~~~~~~~~~~~~~~
+
+Репозитории представляют собой наборы программных пакетов; они могут
+использоваться для установки нового ПО, а также важны для получения новых
+обновлений.
+
+NOTE: Для получения последних обновлений безопасности, исправлений ошибок и новых
+возможностей необходимы действующие репозитории Debian и Proxmox.
+
+Репозитории APT определяются в файле `/etc/apt/sources.list` в устаревшем
+однострочном формате и в файлах `.sources`, расположенных в
+`/etc/apt/sources.list.d/`, для современного многострочного формата deb822;
+подробнее см. в разделе xref:sysadmin_apt_repo_formats[Форматы репозиториев].
+
+[[_repository_management]]
+Управление репозиториями
+^^^^^^^^^^^^^^^^^^^^^^^^
+
+[thumbnail="screenshot/gui-node-repositories.png"]
+
+Начиная с Proxmox VE 7, состояние репозиториев можно проверять в
+веб-интерфейсе. Панель сводки узла показывает общий обзор состояния, а
+отдельная панель 'Repository' отображает подробное состояние и список всех
+настроенных репозиториев.
+
+Также поддерживается базовое управление репозиториями, например включение или
+отключение репозитория.
+
+Доступные пакеты из репозитория загружаются с помощью команды `apt update`.
+Обновления можно устанавливать непосредственно через `apt` или через
+веб-интерфейс (Узел -> Updates).
+
+[[sysadmin_apt_repo_formats]]
+Форматы репозиториев
+^^^^^^^^^^^^^^^^^^^^
+
+Репозитории пакетов могут быть настроены в списке источников
+'/etc/apt/sources.list' и в файлах, расположенных в '/etc/apt/sources.list.d/'.
+
+Поддерживаются два формата:
+
+single line::
+
+В однострочном файле `sources.list` каждая строка определяет репозиторий пакетов.
+Пустые строки игнорируются. Символ `#` в любом месте строки помечает остаток
+этой строки как комментарий.
+Это устаревший формат. Начиная с Debian 13 Trixie `apt` будет выдавать
+предупреждение при использовании этого формата. Большинство репозиториев можно
+перенести автоматически с помощью команды `apt modernize-sources`.
+
+deb822::
+
+В многострочном файле формата `repo.sources` каждая запись состоит из нескольких
+строк пар «ключ-значение». Файл может содержать несколько записей, разделённых
+пустой строкой. Это современный формат.
+
+Доступные репозитории
+^^^^^^^^^^^^^^^^^^^^^
+
+Помимо обязательных базовых репозиториев Debian, {pve} предоставляет три
+различных репозитория пакетов.
+
+
+Базовые репозитории Debian
+~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.Файл `/etc/apt/sources.list.d/debian.sources`
+----
+Types: deb deb-src
+URIs: http://deb.debian.org/debian/
+Suites: trixie trixie-updates
+Components: main non-free-firmware
+Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
+
+Types: deb deb-src
+URIs: http://security.debian.org/debian-security/
+Suites: trixie-security
+Components: main non-free-firmware
+Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
+----
+
+
+[[sysadmin_enterprise_repo]]
+Репозиторий {pve} Enterprise
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Это рекомендуемый репозиторий, доступный для всех пользователей с подпиской
+{pve}. Он содержит наиболее стабильные пакеты и подходит для промышленной
+эксплуатации. По умолчанию репозиторий `pve-enterprise` включён:
+
+.Файл `/etc/apt/sources.list.d/pve-enterprise.sources`
+----
+Types: deb
+URIs: https://enterprise.proxmox.com/debian/pve
+Suites: trixie
+Components: pve-enterprise
+Signed-By: /usr/share/keyrings/proxmox-archive-keyring.gpg
+----
+
+Обратите внимание, что для доступа к репозиторию `pve-enterprise` необходим
+действующий ключ подписки. Мы предлагаем различные уровни поддержки, с
+подробностями о которых можно ознакомиться на странице {pricing-url}.
+
+NOTE: Ключи подписки привязаны к архитектуре хоста. Хосту arm64 требуется
+отдельный ключ подписки для arm64; ключ x86 на нём недействителен, и наоборот.
+
+NOTE: Вы можете отключить этот репозиторий, добавив строку `Enabled: no` в
+соответствующую запись в файле. Это предотвратит появление сообщений об ошибках,
+если у вашего хоста нет ключа подписки. В этом случае настройте репозиторий
+`pve-no-subscription`.
+
+[[sysadmin_no_subscription_repo]]
+Репозиторий {pve} No-Subscription
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Как следует из названия, для доступа к этому репозиторию ключ подписки не
+требуется. Его можно использовать для тестирования и непромышленной
+эксплуатации. Не рекомендуется использовать его на промышленных серверах,
+поскольку эти пакеты не всегда проходят столь же тщательное тестирование и
+проверку.
+
+Мы рекомендуем настраивать этот репозиторий в файле
+`/etc/apt/sources.list.d/proxmox.sources`.
+
+.Файл `/etc/apt/sources.list.d/proxmox.sources`
+----
+Types: deb
+URIs: http://download.proxmox.com/debian/pve
+Suites: trixie
+Components: pve-no-subscription
+Signed-By: /usr/share/keyrings/proxmox-archive-keyring.gpg
+----
+
+NOTE: Помните, что помимо репозитория Proxmox {pve} вам всегда потребуются
+базовые репозитории Debian.
+
+[[sysadmin_test_repo]]
+Репозиторий {pve} Test
+~~~~~~~~~~~~~~~~~~~~~~
+
+Этот репозиторий содержит самые свежие пакеты и в основном используется
+разработчиками для тестирования новых возможностей. Чтобы настроить его,
+добавьте следующую секцию в файл `/etc/apt/sources.list.d/proxmox.sources`:
+
+.Файл `/etc/apt/sources.list.d/proxmox.sources`
+----
+Types: deb
+URIs: http://download.proxmox.com/debian/pve
+Suites: trixie
+Components: pve-test
+Signed-By: /usr/share/keyrings/proxmox-archive-keyring.gpg
+----
+
+WARNING: Репозиторий `pve-test` (как следует из названия) следует использовать
+только для тестирования новых возможностей или исправлений ошибок.
+
+
+[[sysadmin_dbgsym_repo]]
+Репозиторий отладочных символов {pve}
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Пакеты с отладочными символами, имеющие вид `<package>-dbgsym`, содержат
+вынесенную отладочную информацию для соответствующего двоичного пакета. Они не
+требуются для обычной работы, но позволяют таким инструментам, как `gdb`,
+`systemd-coredump` или `crash`, формировать информативные трассировки стека при
+анализе сбоя или зависания. Для выпусков {pve} на базе Debian Bookworm и
+Trixie (и новее) они предоставляются в отдельном репозитории, обособленном от
+обычных репозиториев.
+
+.Файл `/etc/apt/sources.list.d/pve-dbgsym.sources`
+----
+Types: deb
+URIs: https://dbgsym.proxmox.com/debian/pve
+Suites: trixie
+Components: pve-dbgsym
+Signed-By: /usr/share/keyrings/proxmox-archive-keyring.gpg
+----
+
+После включения репозитория установите пакет `-dbgsym`, соответствующий
+двоичному файлу, который вы хотите отладить.
+
+
+[[sysadmin_package_repositories_ceph]]
+Репозитории Ceph
+~~~~~~~~~~~~~~~~
+
+Пакеты, связанные с Ceph, поддерживаются в актуальном состоянии с помощью
+предварительно настроенного корпоративного репозитория Ceph. Предустановленные
+пакеты позволяют подключаться к внешнему кластеру Ceph и добавлять его пулы
+xref:ceph_rados_block_devices[RBD] или xref:storage_cephfs[CephFS] в качестве
+хранилища. Вы также можете построить
+xref:chapter_hyper_converged_infrastructure[гиперконвергентную инфраструктуру (HCI)],
+запустив xref:chapter_pveceph[Ceph] поверх кластера {pve}.
+
+Информация из этого раздела полезна в следующих случаях:
+
+Установка Ceph для создания HCI::
+Выберите описанный ниже репозиторий и актуальный выпуск Ceph, который затем
+можно указать в xref:pve_ceph_install_wizard[мастере установки в веб-интерфейсе или инструменте CLI].
+
+Уже используется HCI и требуется обновление до следующего основного выпуска _Ceph_::
+Следуйте соответствующему {webwiki-url}Category:Ceph_Upgrade[руководству по обновлению Ceph].
+
+Уже используется HCI и требуется обновление до следующего основного выпуска _{pve}_::
+В HCI каждый основной выпуск {pve} требует соответствующего минимального
+основного выпуска Ceph; следуйте соответствующему
+{webwiki-url}Category:Upgrade[руководству по обновлению {pve}].
+
+HCI не используется, но применяется внешний кластер Ceph::
+Чтобы установить более новые пакеты для подключения к Ceph, примените доступные
+системные обновления, выберите репозиторий и выпуск Ceph из списка ниже,
+добавьте его на свой узел через панель
+__xref:_repository_management[Repository]__, примените вновь доступные
+системные обновления, проверьте результат командой `ceph --version` и отключите
+старый репозиторий Ceph.
+
+//TODO: При изменении выпусков Ceph или PVE обновите:
+//      - следующие переменные (используются в заголовках ниже и в примерах файлов ceph.sources)
+//      - таблицу выпусков Ceph
+:pve-version: 9
+:ceph-release: ceph-tentacle
+:suite: trixie
+
+[[ceph_release_table]]
+.Выпуски Ceph, доступные в {pve} {pve-version}
+
+Чтобы читать самую свежую версию руководства администратора для вашего выпуска
+{pve}, убедитесь, что все системные обновления установлены, а эта страница
+перезагружена.
+
+:u: не выпущен
+:t: тех. предпросмотр
+:a: доступен
+:r: рекомендуется
+:eol: {cephdocs-url}/releases/[Ожидаемое окончание поддержки]
+
+[caption="", cols="<8,^8,^6,^7,^5"]
+|===
+|                   | {eol}         |**`enterprise`**|**`no-subscription`**|**`test`**
+|**`ceph-tentacle`**|2027-11 (v20.2)|{r}|{a}|{a}
+|**`ceph-squid`**   |2026-09 (v19.2)|{a}|{a}|{a}
+|===
+
+
+
+.Репозитории Ceph для {pve} {pve-version}
+
+Содержимое файла `ceph.sources` ниже приведено в качестве справочной информации
+(до {pve} 9 использовался файл `ceph.list`). Чтобы внести изменения, выберите
+вариант, соответствующий вашей ситуации, как описано в начале этого подраздела.
+Если вы отключили репозиторий в веб-интерфейсе и хотите также удалить его из
+списка, вы можете вручную удалить соответствующую запись из файла.
+
+====
+**`enterprise`**
+
+Этот репозиторий рекомендуется для промышленной эксплуатации и содержит наиболее
+стабильные версии пакетов. Он доступен, если узел {pve} имеет действующую
+подписку любого уровня. Подробности и включённые уровни клиентской поддержки см.
+на странице:
+
+{pricing-url}
+
+.Файл `/etc/apt/sources.list.d/ceph.sources`
+[subs="attributes"]
+----
+Types: deb
+URIs: https://enterprise.proxmox.com/debian/{ceph-release}
+Suites: {suite}
+Components: enterprise
+Signed-By: /usr/share/keyrings/proxmox-archive-keyring.gpg
+----
+====
+
+====
+**`no-subscription`**
+
+Этот репозиторий подходит для тестирования и непромышленной эксплуатации. Он
+находится в свободном доступе и не требует действующей подписки. Через некоторое
+время версии его пакетов также становятся доступными в репозитории enterprise.
+
+.Файл `/etc/apt/sources.list.d/ceph.sources`
+[subs="attributes"]
+----
+Types: deb
+URIs: http://download.proxmox.com/debian/{ceph-release}
+Suites: {suite}
+Components: no-subscription
+Signed-By: /usr/share/keyrings/proxmox-archive-keyring.gpg
+----
+====
+
+====
+**`test`**
+
+Этот репозиторий содержит самые свежие версии пакетов и в основном используется
+разработчиками для тестирования новых возможностей и исправлений ошибок.
+
+.Файл `/etc/apt/sources.list.d/ceph.sources`
+[subs="attributes"]
+----
+Types: deb
+URIs: http://download.proxmox.com/debian/{ceph-release}
+Suites: {suite}
+Components: test
+Signed-By: /usr/share/keyrings/proxmox-archive-keyring.gpg
+----
+====
+
+WARNING: Репозиторий Ceph **`test`** (как следует из названия) следует
+использовать только для тестирования новых возможностей или исправлений ошибок.
+
+
+[[sysadmin_debian_firmware_repo]]
+Репозиторий микропрограмм Debian
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Начиная с Debian Bookworm ({pve} 8), несвободные микропрограммы (согласно
+определению https://www.debian.org/social_contract#guidelines[DFSG]) были
+перенесены в новый компонент репозитория Debian `non-free-firmware`.
+
+Начиная с {pve} 9, этот репозиторий включён по умолчанию для новых установок,
+чтобы гарантировать получение
+xref:sysadmin_firmware_cpu[ранних обновлений микрокода ОС].
+
+Вы также можете получить необходимые дополнительные
+xref:sysadmin_firmware_runtime_files[файлы микропрограмм времени выполнения],
+которые ещё не включены в предустановленный пакет `pve-firmware`.
+
+Чтобы иметь возможность устанавливать пакеты из этого компонента, выполните
+`editor /etc/apt/sources.list`, добавьте `non-free-firmware` в конец каждой
+строки репозитория `.debian.org` и выполните `apt update`.
+
+Если вы обновили свою установку {pve} 9 с предыдущей версии {pve} и перевели
+репозитории пакетов на новый формат deb822, вам потребуется изменить файл
+`/etc/apt/sources.list.d/debian.sources`. Выполните
+`editor /etc/apt/sources.list.d/debian.sources` и добавьте `non-free-firmware` в
+строки, начинающиеся с `Components:`, в каждой секции.
+
+NOTE: Рекомендуется модернизировать ваши репозитории пакетов. В противном случае
+`apt` в Debian Trixie будет выдавать предупреждение. Для этого можно выполнить
+команду `apt modernize-sources`.
+
+[[repos_secure_apt]]
+SecureApt
+~~~~~~~~~
+
+Файлы 'Release' в репозиториях подписаны с помощью GnuPG. APT использует эти
+подписи для проверки того, что все пакеты получены из доверенного источника.
+
+Если вы устанавливаете {pve} с официального ISO-образа, ключ для проверки уже
+установлен.
+
+Если вы устанавливаете {pve} поверх Debian, загрузите и установите ключ с
+помощью следующих команд:
+
+----
+ # wget https://enterprise.proxmox.com/debian/proxmox-archive-keyring-trixie.gpg -O /usr/share/keyrings/proxmox-archive-keyring.gpg
+----
+
+NOTE: Приведённая выше команда `wget` добавляет связку ключей для выпусков
+Proxmox на базе Debian Trixie. После установки пакета `proxmox-archive-keyring`
+управлять этим файлом будет именно он. В этот момент приведённые ниже хеши могут
+перестать совпадать с хешами данного файла, поскольку ключи для новых выпусков
+Proxmox добавляются или удаляются. Это ожидаемое поведение: `apt` гарантирует,
+что используются только доверенные ключи.
+*Не рекомендуется изменять этот файл после установки `proxmox-archive-keyring`.*
+
+После этого проверьте контрольную сумму с помощью утилиты командной строки
+`sha512sum`:
+
+----
+# sha256sum /usr/share/keyrings/proxmox-archive-keyring.gpg
+ 136673be77aba35dcce385b28737689ad64fd785a797e57897589aed08db6e45 /usr/share/keyrings/proxmox-archive-keyring.gpg
+----
+
+или утилиты командной строки `md5sum`:
+
+----
+# md5sum /usr/share/keyrings/proxmox-archive-keyring.gpg
+77c8b1166d15ce8350102ab1bca2fcbf /usr/share/keyrings/proxmox-archive-keyring.gpg
+----
+
+NOTE: Убедитесь, что путь, по которому вы устанавливаете ключ, соответствует
+строкам `Signed-By:` в секциях ваших репозиториев.
+
+ifdef::wiki[]
+
+// включить примечание о более старых выпусках, но только для вики
+
+Репозитории {pve} 8
+~~~~~~~~~~~~~~~~~
+
+{pve} 8 основан на Debian 12 (``bookworm''). Обратите внимание, что этот выпуск
+больше не является новейшим стабильным выпуском; подробности см. в
+xref:faq-support-table[таблице поддержки в FAQ]. Существующие установки следует
+обновить. Тем не менее доступ к этим репозиториям по-прежнему предоставляется.
+
+[width="100%",cols="<d,3m",options="header"]
+|===========================================================
+|Репозиторий               | Запись sources.list
+|{pve} 8 Enterprise        |
+deb https://enterprise.proxmox.com/debian/pve bookworm pve-enterprise
+|{pve} 8 No-Subscription   |
+deb http://download.proxmox.com/debian/pve bookworm pve-no-subscription
+|{pve} 8 Test              |
+deb http://download.proxmox.com/debian/pve bookworm pvetest
+|===========================================================
+
+URL ключа выпуска: https://enterprise.proxmox.com/debian/proxmox-release-bookworm.gpg
+
+Контрольные суммы ключа выпуска:
+
+----
+sha512sum /etc/apt/trusted.gpg.d/proxmox-release-bookworm.gpg
+7da6fe34168adc6e479327ba517796d4702fa2f8b4f0a9833f5ea6e6b48f6507a6da403a274fe201595edc86a84463d50383d07f64bdde2e3658108db7d6dc87
+
+md5sum /etc/apt/trusted.gpg.d/proxmox-release-bookworm.gpg
+41558dc019ef90bd0f6067644a51cf5b
+----
+
+
+Репозитории {pve} 7
+~~~~~~~~~~~~~~~~~
+
+{pve} 7 основан на Debian 11 (``bullseye''). Обратите внимание, что этот выпуск
+устарел (см. xref:faq-support-table[таблицу поддержки в FAQ]). Существующие
+установки следует обновить. Тем не менее доступ к этим репозиториям по-прежнему
+предоставляется.
+
+[width="100%",cols="<d,3m",options="header"]
+|===========================================================
+|Репозиторий               | Запись sources.list
+|{pve} 7 Enterprise        |
+deb https://enterprise.proxmox.com/debian/pve bullseye pve-enterprise
+|{pve} 7 No-Subscription   |
+deb http://download.proxmox.com/debian/pve bullseye pve-no-subscription
+|{pve} 7 Test              |
+deb http://download.proxmox.com/debian/pve bullseye pvetest
+|===========================================================
+
+URL ключа выпуска: https://enterprise.proxmox.com/debian/proxmox-release-bullseye.gpg
+
+Контрольные суммы ключа выпуска:
+
+----
+sha512sum /etc/apt/trusted.gpg.d/proxmox-release-bullseye.gpg
+7fb03ec8a1675723d2853b84aa4fdb49a46a3bb72b9951361488bfd19b29aab0a789a4f8c7406e71a69aabbc727c936d3549731c4659ffa1a08f44db8fdcebfa
+
+md5sum /etc/apt/trusted.gpg.d/proxmox-release-bullseye.gpg
+bcc35c7173e0845c0d6ad6470b70f50e
+----
+
+Устаревшие: репозитории {pve} 1–6
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Следующие выпуски {pve} сильно устарели и перенесены в архив:
+
+* {pve} 1, на базе Debian 5 ``lenny''
+* {pve} 2, на базе Debian 6 ``squeeze''
+* {pve} 3, на базе Debian 7 ``wheezy''
+* {pve} 4, на базе Debian 8 ``jessie''
+* {pve} 5, на базе Debian 9 ``stretch''
+* {pve} 6, на базе Debian 10 ``buster''
+
+Для {pve} 3 и новее из приведённого выше списка репозитории по-прежнему доступны
+в нашем архивном CDN.
+
+Подробную информацию о репозиториях см. в справочной документации, входящей в
+состав вашей установки этих устаревших выпусков.
+
+NOTE: Вам потребуется изменить домен репозитория с ``enterprise.proxmox.com''
+или ``download.proxmox.com'' на ``archive.proxmox.com''.
+
+Пожалуйста, обновитесь до последней версии как можно скорее!
+
+endif::wiki[]
+ifdef::manvolnum[]
+include::pve-copyright.adoc[]
+endif::manvolnum[]

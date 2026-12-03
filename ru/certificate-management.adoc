@@ -1,0 +1,402 @@
+[[sysadmin_certificate_management]]
+Управление сертификатами
+------------------------
+ifdef::wiki[]
+:pve-toplevel:
+endif::wiki[]
+
+
+Сертификаты для внутрикластерного взаимодействия
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Каждый кластер {PVE} по умолчанию создаёт собственный (самоподписанный) центр
+сертификации (CA) и генерирует для каждого узла сертификат, подписываемый этим
+CA. Эти сертификаты используются для шифрованного взаимодействия со службой
+`pveproxy` кластера, а также для функции Shell/Console при использовании SPICE.
+
+Сертификат и ключ CA хранятся в xref:chapter_pmxcfs[кластерной файловой системе Proxmox (pmxcfs)].
+
+Чтобы распространить CA кластера на рабочие станции администраторов и избежать
+предупреждений браузера, скопируйте файл `/etc/pve/pve-root-ca.pem` с любого
+узла кластера по внешнему каналу (например, через `scp` или прочитав его в
+существующем SSH-сеансе) и импортируйте его в хранилище доверенных сертификатов
+операционной системы или браузера. Для скачивания этого файла не предусмотрено
+конечной точки API или веб-интерфейса.
+
+
+[[sysadmin_certs_api_gui]]
+Сертификаты для API и веб-интерфейса
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+REST API и веб-интерфейс (GUI) предоставляются службой `pveproxy`, работающей
+на каждом узле.
+
+Для сертификата, используемого службой `pveproxy`, доступны следующие варианты:
+
+1. По умолчанию используется индивидуальный сертификат узла
+`/etc/pve/nodes/NODENAME/pve-ssl.pem`. Этот сертификат подписан CA кластера и
+поэтому не является автоматически доверенным для браузеров и операционных систем.
+2. Использовать внешний сертификат (например, подписанный коммерческим CA).
+3. Использовать ACME (Let's Encrypt) для получения доверенного сертификата с
+автоматическим продлением — эта возможность также интегрирована в API и
+веб-интерфейс {pve}.
+
+Для вариантов 2 и 3 используется файл `/etc/pve/local/pveproxy-ssl.pem` (и
+`/etc/pve/local/pveproxy-ssl.key`, который должен быть без пароля).
+
+NOTE: Помните, что `/etc/pve/local` — это специфичная для узла символическая
+ссылка на `/etc/pve/nodes/NODENAME`.
+
+Управление сертификатами осуществляется с помощью команды управления узлом
+{PVE} (см. страницу руководства `pvenode(1)`).
+
+WARNING: Не заменяйте и не изменяйте вручную автоматически сгенерированные
+файлы сертификатов узла `/etc/pve/local/pve-ssl.pem` и
+`/etc/pve/local/pve-ssl.key`, а также файлы CA кластера
+`/etc/pve/pve-root-ca.pem` и `/etc/pve/priv/pve-root-ca.key`.
+
+[[sysadmin_certs_upload_custom]]
+Загрузка пользовательского сертификата
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Если у вас уже есть сертификат, который вы хотите использовать для узла {pve},
+вы можете просто загрузить его через веб-интерфейс.
+
+[thumbnail="screenshot/gui-node-certs-upload-custom.png"]
+
+Обратите внимание, что файл ключа сертификата, если он предоставляется, не
+должен быть защищён паролем.
+
+[[sysadmin_certs_get_trusted_acme_cert]]
+Доверенные сертификаты через Let's Encrypt (ACME)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+{PVE} включает реализацию протокола **A**utomatic **C**ertificate
+**M**anagement **E**nvironment (**ACME**), позволяющую администраторам {pve}
+использовать провайдера ACME, такого как Let's Encrypt, для простой настройки
+сертификатов TLS, которые «из коробки» принимаются и считаются доверенными в
+современных операционных системах и веб-браузерах.
+
+В настоящее время реализованы две конечные точки ACME: промышленная среда
+https://letsencrypt.org[Let's Encrypt (LE)] и её тестовая среда (staging).
+Наш клиент ACME поддерживает проверку вызовов `http-01` с помощью встроенного
+веб-сервера и проверку вызовов `dns-01` с помощью DNS-плагина, поддерживающего
+все конечные точки DNS API, которые поддерживает https://acme.sh[acme.sh].
+
+[[sysadmin_certs_acme_account]]
+Учётная запись ACME
+^^^^^^^^^^^^^^^^^^^
+
+[thumbnail="screenshot/gui-datacenter-acme-register-account.png"]
+
+Вам необходимо зарегистрировать одну учётную запись ACME на кластер в выбранной
+конечной точке. Адрес электронной почты, указанный для этой учётной записи,
+будет использоваться как контактный адрес для уведомлений о приближении срока
+продления и аналогичных сообщений от конечной точки ACME.
+
+Регистрировать и деактивировать учётные записи ACME можно через веб-интерфейс
+`Datacenter -> ACME` или с помощью консольной утилиты `pvenode`.
+----
+ pvenode acme account register account-name mail@example.com
+----
+
+TIP: Из-за https://letsencrypt.org/docs/rate-limits/[ограничений частоты запросов]
+для экспериментов или при первом использовании ACME следует использовать
+тестовую среду LE `staging`.
+
+[[sysadmin_certs_acme_plugins]]
+Плагины ACME
+^^^^^^^^^^^^
+
+Задача плагинов ACME — обеспечить автоматическую проверку того, что вы, а
+следовательно и управляемый вами кластер {pve}, являетесь реальным владельцем
+домена. Это базовый строительный блок для автоматического управления
+сертификатами.
+
+Протокол ACME определяет различные типы проверок (challenges), например
+`http-01`, где веб-сервер предоставляет файл с определённым содержимым для
+подтверждения контроля над доменом. Иногда это невозможно — либо из-за
+технических ограничений, либо если адрес записи недоступен из публичного
+интернета. В таких случаях можно использовать проверку `dns-01`. Эта проверка
+выполняется путём создания определённой записи DNS в зоне домена.
+
+[thumbnail="screenshot/gui-datacenter-acme-overview.png"]
+
+{pve} поддерживает оба этих типа проверок «из коробки»; настроить плагины
+можно либо через веб-интерфейс в разделе `Datacenter -> ACME`, либо с помощью
+команды `pvenode acme plugin add`.
+
+Конфигурации плагинов ACME хранятся в `/etc/pve/priv/acme/plugins.cfg`.
+Плагин доступен для всех узлов в кластере.
+
+Домены узла
+^^^^^^^^^^^
+
+Каждый домен привязан к конкретному узлу. Вы можете добавлять новые или
+управлять существующими записями доменов в разделе `Node -> Certificates` или с
+помощью команды `pvenode config`.
+
+[thumbnail="screenshot/gui-node-certs-add-domain.png"]
+
+После настройки нужного домена (или доменов) для узла и проверки того, что
+выбрана нужная учётная запись ACME, вы можете заказать новый сертификат через
+веб-интерфейс. При успешном выполнении интерфейс перезагрузится через 10 секунд.
+
+Продление будет происходить xref:sysadmin_certs_acme_automatic_renewal[автоматически].
+
+[[sysadmin_certs_acme_http_challenge]]
+Плагин проверки ACME по HTTP
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Всегда присутствует неявно настроенный плагин `standalone` для проверки вызовов
+`http-01` через встроенный веб-сервер, запускаемый на порту 80.
+
+NOTE: Название `standalone` означает, что плагин может выполнять проверку
+самостоятельно, без каких-либо сторонних служб. Таким образом, этот плагин
+также работает для узлов кластера.
+
+Для его использования при управлении сертификатами с помощью ACME от Let's
+Encrypt необходимо соблюсти несколько предварительных условий:
+
+* Вы должны принять условия использования (ToS) Let's Encrypt для регистрации учётной записи.
+* **Порт 80** узла должен быть доступен из интернета.
+* На порту 80 **не должно** быть другого слушающего процесса.
+* Запрашиваемый (под)домен должен разрешаться в публичный IP-адрес узла.
+
+
+[[sysadmin_certs_acme_dns_challenge]]
+Плагин проверки ACME через DNS API
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+В системах, где внешний доступ для проверки методом `http-01` невозможен или
+нежелателен, можно использовать метод проверки `dns-01`. Этот метод проверки
+требует наличия DNS-сервера, который позволяет создавать записи `TXT` через API.
+
+[[sysadmin_certs_acme_dns_api_config]]
+Настройка DNS API ACME для проверки
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+{PVE} повторно использует DNS-плагины, разработанные для проекта `acme.sh`
+footnote:[acme.sh https://github.com/acmesh-official/acme.sh]; за подробностями
+по настройке конкретных API обратитесь к его документации.
+
+Самый простой способ настроить новый плагин с DNS API — использовать
+веб-интерфейс (`Datacenter -> ACME`).
+
+[thumbnail="screenshot/gui-datacenter-acme-add-dns-plugin.png"]
+
+Выберите `DNS` в качестве типа проверки. Затем вы можете выбрать своего
+API-провайдера и ввести учётные данные для доступа к вашей учётной записи
+через их API.
+Задержка проверки (validation delay) определяет время в секундах между
+созданием DNS-записи и запросом к провайдеру ACME на её проверку, так как
+провайдерам часто требуется некоторое время для распространения записи в своей
+инфраструктуре.
+
+TIP: Подробную информацию о получении учётных данных API для вашего провайдера
+см. в вики acme.sh на странице
+https://github.com/acmesh-official/acme.sh/wiki/dnsapi#how-to-use-dns-api[How to use DNS API].
+
+Поскольку существует множество DNS-провайдеров и конечных точек API, {pve}
+автоматически формирует форму для ввода учётных данных некоторых провайдеров.
+Для остальных отображается большое текстовое поле — просто скопируйте туда все
+пары учётных данных `KEY`=`VALUE`.
+
+Проверка DNS через псевдоним CNAME
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Специальный режим `alias` можно использовать для выполнения проверки на другом
+домене/DNS-сервере, если ваш основной DNS-сервер не поддерживает управление
+записями через API. Вручную создайте постоянную запись `CNAME` для
+`_acme-challenge.domain1.example`, указывающую на
+`_acme-challenge.domain2.example`, и установите свойство `alias` для
+соответствующего ключа `acmedomainX` в файле конфигурации узла {PVE} в значение
+`domain2.example`, чтобы разрешить DNS-серверу домена `domain2.example`
+проверять все вызовы для `domain1.example`.
+
+
+Комбинация плагинов
+^^^^^^^^^^^^^^^^^^^
+
+Комбинирование проверок `http-01` и `dns-01` возможно, если ваш узел доступен
+по нескольким доменам с разными требованиями или возможностями управления DNS.
+Также можно смешивать DNS API от нескольких провайдеров или экземпляров,
+указывая разные экземпляры плагинов для каждого домена.
+
+TIP: Доступ к одной и той же службе по нескольким доменам усложняет
+конфигурацию, и по возможности этого следует избегать.
+
+[[sysadmin_certs_acme_automatic_renewal]]
+Автоматическое продление сертификатов ACME
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Если узел был успешно настроен с сертификатом от ACME (либо через pvenode,
+либо через GUI), сертификат будет автоматически продлеваться службой
+`pve-daily-update.service`. В настоящее время попытка продления выполняется,
+если срок действия сертификата уже истёк или истечёт в ближайшие 30 дней.
+
+NOTE: Если вы используете собственный каталог (directory), выдающий
+краткосрочные сертификаты, может быть целесообразно отключить случайную
+задержку для юнита `pve-daily-update.timer`, чтобы не пропустить продление
+сертификата после перезагрузки.
+
+Примеры работы с ACME через `pvenode`
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Пример: вызов `pvenode` для использования сертификатов Let's Encrypt
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+----
+root@proxmox:~# pvenode acme account register default mail@example.invalid
+Directory endpoints:
+0) Let's Encrypt V2 (https://acme-v02.api.letsencrypt.org/directory)
+1) Let's Encrypt V2 Staging (https://acme-staging-v02.api.letsencrypt.org/directory)
+2) Custom
+Enter selection: 1
+
+Terms of Service: https://letsencrypt.org/documents/LE-SA-v1.2-November-15-2017.pdf
+Do you agree to the above terms? [y|N]y
+...
+Task OK
+root@proxmox:~# pvenode config set --acme domains=example.invalid
+root@proxmox:~# pvenode acme cert order
+Loading ACME account details
+Placing ACME order
+...
+Status is 'valid'!
+
+All domains validated!
+...
+Downloading certificate
+Setting pveproxy certificate and key
+Restarting pveproxy
+Task OK
+----
+
+Пример: настройка OVH API для проверки домена
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+NOTE: Шаги регистрации учётной записи одинаковы независимо от используемых
+плагинов и здесь не повторяются.
+
+NOTE: `OVH_AK` и `OVH_AS` необходимо получить у OVH согласно документации
+OVH API.
+
+
+Сначала получите всю информацию, чтобы вы и {pve} могли обращаться к API.
+
+----
+root@proxmox:~# cat /path/to/api-token
+OVH_AK=XXXXXXXXXXXXXXXX
+OVH_AS=YYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY
+root@proxmox:~# source /path/to/api-token
+root@proxmox:~# curl -XPOST -H"X-Ovh-Application: $OVH_AK" -H "Content-type: application/json" \
+https://eu.api.ovh.com/1.0/auth/credential  -d '{
+  "accessRules": [
+    {"method": "GET","path": "/auth/time"},
+    {"method": "GET","path": "/domain"},
+    {"method": "GET","path": "/domain/zone/*"},
+    {"method": "GET","path": "/domain/zone/*/record"},
+    {"method": "POST","path": "/domain/zone/*/record"},
+    {"method": "POST","path": "/domain/zone/*/refresh"},
+    {"method": "PUT","path": "/domain/zone/*/record/"},
+    {"method": "DELETE","path": "/domain/zone/*/record/*"}
+]
+}'
+{"consumerKey":"ZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZ","state":"pendingValidation","validationUrl":"https://eu.api.ovh.com/auth/?credentialToken=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"}
+
+(open validation URL and follow instructions to link Application Key with account/Consumer Key)
+
+root@proxmox:~# echo "OVH_CK=ZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZ" >> /path/to/api-token
+----
+
+Теперь вы можете настроить плагин ACME:
+
+----
+root@proxmox:~# pvenode acme plugin add dns example_plugin --api ovh --data /path/to/api_token
+root@proxmox:~# pvenode acme plugin config example_plugin
+┌────────┬──────────────────────────────────────────┐
+│ key    │ value                                    │
+╞════════╪══════════════════════════════════════════╡
+│ api    │ ovh                                      │
+├────────┼──────────────────────────────────────────┤
+│ data   │ OVH_AK=XXXXXXXXXXXXXXXX                  │
+│        │ OVH_AS=YYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY  │
+│        │ OVH_CK=ZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZ  │
+├────────┼──────────────────────────────────────────┤
+│ digest │ 867fcf556363ca1bea866863093fcab83edf47a1 │
+├────────┼──────────────────────────────────────────┤
+│ plugin │ example_plugin                           │
+├────────┼──────────────────────────────────────────┤
+│ type   │ dns                                      │
+└────────┴──────────────────────────────────────────┘
+----
+
+Наконец, вы можете настроить домен, для которого хотите получить сертификаты, и
+разместить заказ на сертификат:
+
+----
+root@proxmox:~# pvenode config set -acmedomain0 example.proxmox.com,plugin=example_plugin
+root@proxmox:~# pvenode acme cert order
+Loading ACME account details
+Placing ACME order
+Order URL: https://acme-staging-v02.api.letsencrypt.org/acme/order/11111111/22222222
+
+Getting authorization details from 'https://acme-staging-v02.api.letsencrypt.org/acme/authz-v3/33333333'
+The validation for example.proxmox.com is pending!
+[Wed Apr 22 09:25:30 CEST 2020] Using OVH endpoint: ovh-eu
+[Wed Apr 22 09:25:30 CEST 2020] Checking authentication
+[Wed Apr 22 09:25:30 CEST 2020] Consumer key is ok.
+[Wed Apr 22 09:25:31 CEST 2020] Adding record
+[Wed Apr 22 09:25:32 CEST 2020] Added, sleep 10 seconds.
+Add TXT record: _acme-challenge.example.proxmox.com
+Triggering validation
+Sleeping for 5 seconds
+Status is 'valid'!
+[Wed Apr 22 09:25:48 CEST 2020] Using OVH endpoint: ovh-eu
+[Wed Apr 22 09:25:48 CEST 2020] Checking authentication
+[Wed Apr 22 09:25:48 CEST 2020] Consumer key is ok.
+Remove TXT record: _acme-challenge.example.proxmox.com
+
+All domains validated!
+
+Creating CSR
+Checking order status
+Order is ready, finalizing order
+valid!
+
+Downloading certificate
+Setting pveproxy certificate and key
+Restarting pveproxy
+Task OK
+----
+
+[[sysadmin_certs_acme_switch_from_staging]]
+Пример: переключение с тестового (`staging`) на обычный каталог ACME
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Изменение каталога ACME для существующей учётной записи не поддерживается, но
+поскольку {pve} поддерживает более одной учётной записи, вы можете просто
+создать новую с рабочим (доверенным) каталогом ACME в качестве конечной точки.
+Вы также можете деактивировать учётную запись staging и создать её заново.
+
+// TODO: добавить сюда пример со скриншотом учётной записи
+
+.Пример: переключение учётной записи ACME `default` со `staging` на основной каталог с помощью `pvenode`
+----
+root@proxmox:~# pvenode acme account deactivate default
+Renaming account file from '/etc/pve/priv/acme/default' to '/etc/pve/priv/acme/_deactivated_default_4'
+Task OK
+
+root@proxmox:~# pvenode acme account register default example@proxmox.com
+Directory endpoints:
+0) Let's Encrypt V2 (https://acme-v02.api.letsencrypt.org/directory)
+1) Let's Encrypt V2 Staging (https://acme-staging-v02.api.letsencrypt.org/directory)
+2) Custom
+Enter selection: 0
+
+Terms of Service: https://letsencrypt.org/documents/LE-SA-v1.2-November-15-2017.pdf
+Do you agree to the above terms? [y|N]y
+...
+Task OK
+----
