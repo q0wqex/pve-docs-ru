@@ -1,0 +1,36 @@
+ifdef::manvolnum[]
+pvestatd(8)
+===========
+:pve-toplevel:
+
+NAME
+----
+
+pvestatd - демон состояния PVE
+
+SYNOPSIS
+--------
+
+include::generated/pvestatd.8-synopsis.adoc[]
+
+DESCRIPTION
+-----------
+endif::manvolnum[]
+
+ifndef::manvolnum[]
+pvestatd - демон состояния Proxmox VE
+=====================================
+endif::manvolnum[]
+
+Этот демон через регулярные промежутки времени опрашивает состояние
+виртуальных машин (ВМ), хранилищ и контейнеров. Результат отправляется всем узлам в кластере.
+
+Демон также передаёт кластеру состояние multipath узла. На узлах
+с установленным `multipath-tools` он сначала применяет общекластерную
+конфигурацию multipath: записывает файлы `/etc/multipath/conf.d/pve-*.conf`,
+добавляет WWID управляемых LUN в `/etc/multipath/wwids` и перезагружает
+`multipathd` после изменения.
+
+ifdef::manvolnum[]
+include::pve-copyright.adoc[]
+endif::manvolnum[]

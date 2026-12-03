@@ -1,0 +1,56 @@
+ifdef::manvolnum[]
+pvesh(1)
+========
+:pve-toplevel:
+
+НАЗВАНИЕ
+--------
+
+pvesh - интерфейс командной строки для API Proxmox VE
+
+СИНТАКСИС
+---------
+
+include::generated/pvesh.1-synopsis.adoc[]
+
+ОПИСАНИЕ
+--------
+endif::manvolnum[]
+
+ifndef::manvolnum[]
+Интерфейс командной строки для API Proxmox VE
+=============================================
+:pve-toplevel:
+endif::manvolnum[]
+
+
+Инструмент управления {PVE} (`pvesh`) позволяет напрямую вызывать
+функции API без использования сервера REST/HTTPS.
+
+NOTE: Это разрешено делать только пользователю 'root'.
+
+
+ifdef::manvolnum[]
+include::output-format.adoc[]
+endif::manvolnum[]
+
+
+ПРИМЕРЫ
+-------
+
+Получить список узлов в моём кластере
+
+ # pvesh get /nodes
+
+Получить список доступных опций для датацентра
+
+ # pvesh usage cluster/options -v
+
+Задать консоль HTML5 NoVNC в качестве консоли по умолчанию для датацентра
+
+ # pvesh set cluster/options -console html5
+
+
+ifdef::manvolnum[]
+include::pve-copyright.adoc[]
+endif::manvolnum[]

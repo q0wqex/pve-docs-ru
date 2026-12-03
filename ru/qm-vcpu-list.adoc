@@ -1,0 +1,107 @@
+[[chapter_qm_vcpu_list]]
+Введение
+-------------
+
+Ниже приведён список типов процессоров AMD и Intel архитектуры x86-64/amd64, определённых в QEMU,
+начиная с 2007 года.
+
+Типы процессоров Intel
+---------------
+
+https://en.wikipedia.org/wiki/List_of_Intel_Xeon_processors[Процессоры Intel]
+
+* 'Nahelem' : https://en.wikipedia.org/wiki/Nehalem_(microarchitecture)[1-е поколение процессоров Intel Core]
++
+* 'Nahelem-IBRS (v2)' : добавляет защиту от Spectre v1 ('+spec-ctrl')
++
+* 'Westmere' : https://en.wikipedia.org/wiki/Westmere_(microarchitecture)[1-е поколение процессоров Intel Core (Xeon E7-)]
++
+* 'Westmere-IBRS (v2)' : добавляет защиту от Spectre v1 ('+spec-ctrl')
++
+* 'SandyBridge' : https://en.wikipedia.org/wiki/Sandy_Bridge[2-е поколение процессоров Intel Core]
++
+* 'SandyBridge-IBRS (v2)' : добавляет защиту от Spectre v1 ('+spec-ctrl')
++
+* 'IvyBridge' : https://en.wikipedia.org/wiki/Ivy_Bridge_(microarchitecture)[3-е поколение процессоров Intel Core]
++
+* 'IvyBridge-IBRS (v2)': добавляет защиту от Spectre v1 ('+spec-ctrl')
++
+* 'Haswell' : https://en.wikipedia.org/wiki/Haswell_(microarchitecture)[4-е поколение процессоров Intel Core]
++
+* 'Haswell-noTSX (v2)' : отключает TSX ('-hle', '-rtm')
++
+* 'Haswell-IBRS (v3)' : возвращает TSX, добавляет защиту от Spectre v1 ('+hle', '+rtm',
+'+spec-ctrl')
++
+* 'Haswell-noTSX-IBRS (v4)' : отключает TSX ('-hle', '-rtm')
++
+* 'Broadwell': https://en.wikipedia.org/wiki/Broadwell_(microarchitecture)[5-е поколение процессоров Intel Core]
++
+* 'Skylake': https://en.wikipedia.org/wiki/Skylake_(microarchitecture)[серверные процессоры Xeon Scalable 1-го поколения]
++
+* 'Skylake-IBRS (v2)' : добавляет защиту от Spectre v1, отключает CLFLUSHOPT
+('+spec-ctrl', '-clflushopt')
++
+* 'Skylake-noTSX-IBRS (v3)' : отключает TSX ('-hle', '-rtm')
++
+* 'Skylake-v4': добавляет переключение EPT ('+vmx-eptp-switching')
++
+* 'Cascadelake': https://en.wikipedia.org/wiki/Cascade_Lake_(microprocessor)[процессоры Xeon Scalable 2-го поколения]
++
+* 'Cascadelake-v2' : добавляет arch_capabilities msr ('+arch-capabilities',
+'+rdctl-no', '+ibrs-all', '+skip-l1dfl-vmentry', '+mds-no')
++
+* 'Cascadelake-v3' : отключает TSX ('-hle', '-rtm')
++
+* 'Cascadelake-v4' : добавляет переключение EPT ('+vmx-eptp-switching')
++
+* 'Cascadelake-v5' : добавляет XSAVES ('+xsaves', '+vmx-xsaves')
++
+* 'Cooperlake' : https://en.wikipedia.org/wiki/Cooper_Lake_(microprocessor)[процессоры Xeon Scalable 3-го поколения для 4- и 8-сокетных серверов]
++
+* 'Cooperlake-v2' : добавляет XSAVES ('+xsaves', '+vmx-xsaves')
++
+* 'Icelake': https://en.wikipedia.org/wiki/Ice_Lake_(microprocessor)[серверные процессоры Xeon Scalable 3-го поколения]
++
+* 'Icelake-v2' : отключает TSX ('-hle', '-rtm')
++
+* 'Icelake-v3' : добавляет arch_capabilities msr ('+arch-capabilities', '+rdctl-no',
+'+ibrs-all', '+skip-l1dfl-vmentry', '+mds-no', '+pschange-mc-no', '+taa-no')
++
+* 'Icelake-v4' : добавляет недостающие флаги ('+sha-ni', '+avx512ifma', '+rdpid', '+fsrm',
+'+vmx-rdseed-exit', '+vmx-pml', '+vmx-eptp-switching')
++
+* 'Icelake-v5' : добавляет XSAVES ('+xsaves', '+vmx-xsaves')
++
+* 'Icelake-v6' : добавляет «5-уровневый EPT» ('+vmx-page-walk-5')
++
+* 'SapphireRapids' : https://en.wikipedia.org/wiki/Sapphire_Rapids[серверные процессоры Xeon Scalable 4-го поколения]
+
+
+Типы процессоров AMD
+-------------
+
+https://en.wikipedia.org/wiki/List_of_AMD_processors[Процессоры AMD]
+
+* 'Opteron_G3' : https://en.wikipedia.org/wiki/AMD_10h[K10]
++
+* 'Opteron_G4' : https://en.wikipedia.org/wiki/Bulldozer_(microarchitecture)[Bulldozer]
++
+* 'Opteron_G5' :  https://en.wikipedia.org/wiki/Piledriver_(microarchitecture)[Piledriver]
++
+* 'EPYC' : https://en.wikipedia.org/wiki/Zen_(first_generation)[1-е поколение процессоров Zen]
++
+* 'EPYC-IBPB (v2)' : добавляет защиту от Spectre v1 ('+ibpb')
++
+* 'EPYC-v3' : добавляет недостающие флаги ('+perfctr-core', '+clzero', '+xsaveerptr',
+'+xsaves')
++
+* 'EPYC-Rome' : https://en.wikipedia.org/wiki/Zen_2[2-е поколение процессоров Zen]
++
+* 'EPYC-Rome-v2' : добавляет защиту от Spectre v2, v4 ('+ibrs', '+amd-ssbd')
++
+* 'EPYC-Milan' : https://en.wikipedia.org/wiki/Zen_3[3-е поколение процессоров Zen]
++
+* 'EPYC-Milan-v2' : добавляет недостающие флаги ('+vaes', '+vpclmulqdq',
+'+stibp-always-on', '+amd-psfd', '+no-nested-data-bp',
+'+lfence-always-serializing', '+null-sel-clr-base')

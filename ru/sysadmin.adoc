@@ -1,0 +1,103 @@
+[[chapter_system_administration]]
+Администрирование хост-системы
+==============================
+ifndef::manvolnum[]
+:pve-toplevel:
+endif::manvolnum[]
+
+В следующих разделах основное внимание уделяется типовым задачам виртуализации,
+а также объясняются особенности {pve}, касающиеся администрирования и управления
+хост-машиной.
+
+{pve} основан на https://www.debian.org/[Debian GNU/Linux] с дополнительными
+репозиториями, предоставляющими пакеты, относящиеся к {pve}. Это означает, что
+доступен весь спектр пакетов Debian, включая обновления безопасности и исправления
+ошибок. {pve} предоставляет собственное ядро Linux на базе ядра Ubuntu. В нём
+включены все необходимые функции виртуализации и контейнеров, а также поддержка
+https://zfsonlinux.org[ZFS] и несколько дополнительных драйверов оборудования.
+
+По другим темам, не включённым в следующие разделы, обращайтесь к документации
+Debian. В сети доступно руководство
+https://debian-handbook.info/get[Debian
+Administrator\'s Handbook] («Руководство администратора Debian»), которое даёт
+исчерпывающее введение в операционную систему Debian (см. xref:Hertzog13[]).
+
+ifdef::wiki[]
+
+Смотрите также
+--------------
+
+* link:/wiki/Package_Repositories[Репозитории пакетов]
+
+* link:/wiki/Network_Configuration[Настройка сети]
+
+* link:/wiki/System_Software_Updates[Обновление системного ПО]
+
+* link:/wiki/Firmware_Updates[Обновление микропрограмм]
+
+* link:/wiki/Host_Bootloader[Загрузчик хоста]
+
+* link:/wiki/Time_Synchronization[Синхронизация времени]
+
+* link:/wiki/External_Metric_Server[Внешний сервер метрик]
+
+* link:/wiki/Disk_Health_Monitoring[Мониторинг состояния дисков]
+
+* link:/wiki/Logical_Volume_Manager_(LVM)[Диспетчер логических томов (LVM)]
+
+* link:/wiki/ZFS_on_Linux[ZFS в Linux]
+
+* link:/wiki/BTRFS[BTRFS]
+
+* link:/wiki/Certificate_Management[Управление сертификатами]
+
+* link:/wiki/Kernel_Samepage_Merging_(KSM)[Объединение одинаковых страниц ядра (KSM)]
+
+endif::wiki[]
+
+
+ifndef::wiki[]
+
+include::pve-package-repos.adoc[]
+
+include::system-software-updates.adoc[]
+
+include::firmware-updates.adoc[]
+
+include::pve-network.adoc[]
+
+include::system-timesync.adoc[]
+
+include::pve-external-metric-server.adoc[]
+
+include::pve-disk-health-monitoring.adoc[]
+
+include::local-lvm.adoc[]
+
+include::local-zfs.adoc[]
+
+include::local-btrfs.adoc[]
+
+include::pvenode.adoc[]
+
+include::certificate-management.adoc[]
+
+include::system-booting.adoc[]
+
+include::kernel-samepage-merging.adoc[]
+
+endif::wiki[]
+
+
+////
+TODO:
+
+Работа с 'systemd'
+------------------
+
+Журнал и syslog
+~~~~~~~~~~~~~~~
+
+TODO: объяснить постоянный журнал...
+
+////

@@ -1,0 +1,29 @@
+ifdef::manvolnum[]
+pvesubscription(1)
+==================
+:pve-toplevel:
+
+НАЗВАНИЕ
+--------
+
+pvesubscription - менеджер подписок Proxmox VE
+
+СИНТАКСИС
+---------
+
+include::generated/pvesubscription.1-synopsis.adoc[]
+
+ОПИСАНИЕ
+--------
+endif::manvolnum[]
+
+ifndef::manvolnum[]
+pvesubscription - Управление подписками
+=======================================
+endif::manvolnum[]
+
+Этот инструмент используется для управления подписками {pve}.
+
+ifdef::manvolnum[]
+include::pve-copyright.adoc[]
+endif::manvolnum[]

@@ -1,0 +1,33 @@
+ifdef::manvolnum[]
+pvescheduler(8)
+===============
+:pve-toplevel:
+
+НАЗВАНИЕ
+--------
+
+pvescheduler - Демон планировщика PVE
+
+
+СИНТАКСИС
+---------
+
+include::generated/pvescheduler.8-synopsis.adoc[]
+
+ОПИСАНИЕ
+--------
+endif::manvolnum[]
+
+ifndef::manvolnum[]
+pvescheduler - Демон планировщика Proxmox VE
+=============================================
+endif::manvolnum[]
+
+Этот демон отвечает за запуск заданий согласно расписанию,
+таких как задания репликации и vzdump.
+
+Для заданий vzdump он получает конфигурацию из файла `/etc/pve/jobs.cfg`
+
+ifdef::manvolnum[]
+include::pve-copyright.adoc[]
+endif::manvolnum[]
